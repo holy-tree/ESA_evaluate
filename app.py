@@ -74,6 +74,10 @@ def create_app(test_config=None):
     def score_filter(value):
         return "不适用" if value is None else f"{value:.6f}"
 
+    @app.template_filter("score_percent")
+    def score_percent_filter(value):
+        return "不适用" if value is None else f"{value * 100:.2f}%"
+
     @app.route("/", methods=["GET", "POST"])
     def index():
         values = request.form if request.method == "POST" else request.args

@@ -28,11 +28,15 @@ def upload_basename(filename):
     return str(filename).replace("\\", "/").rsplit("/", 1)[-1].strip()
 
 
+def upload_stem(filename):
+    return Path(upload_basename(filename)).stem
+
+
 def resolve_identity(user_id, mode, filename=None):
     explicit = str(user_id or "").strip()
-    value = explicit or (upload_basename(filename) if mode in ("csv", "json") and filename else "")
+    value = explicit or (upload_stem(filename) if mode in ("csv", "json") and filename else "")
     if not value:
-        raise IdentityError("手动提交必须填写用户 ID；上传 CSV／JSON 时可留空使用文件名。")
+        raise IdentityError("手动提交必须填写用户 ID；上传 CSV／JSON 时可留空，系统使用文件名（不含扩展名）。")
     if len(value) > 128:
         raise IdentityError("用户 ID 最多 128 个字符；文件名过长时，请填写一个较短的用户 ID。")
     if any(ord(c) < 32 or ord(c) == 127 for c in value):

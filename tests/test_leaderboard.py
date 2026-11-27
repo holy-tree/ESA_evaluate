@@ -116,8 +116,8 @@ def test_corrupt_file_is_never_overwritten(tmp_path):
 
 def test_identity_rules():
     assert resolve_identity("  User-1  ","manual") == ("User-1","provided")
-    assert resolve_identity("", "json",r"C:\fakepath\实验A.json") == ("实验A.json","filename")
-    assert resolve_identity("", "csv","/some/path/test.csv") == ("test.csv","filename")
+    assert resolve_identity("", "json",r"C:\fakepath\实验A.json") == ("实验A","filename")
+    assert resolve_identity("", "csv","/some/path/test.csv") == ("test","filename")
     with pytest.raises(IdentityError,match="手动提交必须"):
         resolve_identity("  ","manual")
     for value in ("x"*129,"a\nb"):
@@ -131,10 +131,10 @@ def test_file_name_fallback_keeps_unicode_basename(client,mode):
     content=b"channel,starttime,endtime\nchannel_1,2024-01-01T00:00:12Z,2024-01-01T00:00:18Z\n" if mode=="csv" else encode([record()])
     response=client.post("/",data=dict(fields(mode=mode),user_id="",**{f"prediction_{mode}":(io.BytesIO(content),"/some/path/"+filename)}))
     result=exported(client,response)
-    assert result["submission"]["user_id"] == result["submission"]["filename"] == filename
+    assert result["submission"]["user_id"] == "实验-A"
+    assert result["submission"]["filename"] == filename
     assert result["submission"]["id_source"] == "filename"
-    assert result["submission"]["persisted"]
-    assert filename in client.get("/leaderboard").get_data(as_text=True)
+    assert "实验-A" in client.get("/leaderboard").get_data(as_text=True)
 
 
 def test_explicit_identity_overrides_filename_and_manual_missing_id_is_rejected(client):
@@ -155,7 +155,7 @@ def test_preview_and_readonly_board_do_not_record_submissions(client):
     assert response.status_code == 200 and not path.exists()
     assert "手动提交必须填写用户 ID" not in response.get_data(as_text=True)
     final=client.post("/",data=dict(fields(),user_id="",upload_token=upload_token(preview)))
-    assert exported(client,final)["submission"]["user_id"] == "prediction.csv"
+    assert exported(client,final)["submission"]["user_id"] == "prediction"
     assert len(json.loads(path.read_text(encoding="utf-8"))["submissions"]) == 1
 
 
